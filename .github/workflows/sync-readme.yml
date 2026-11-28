@@ -1,0 +1,126 @@
+name: Auto-Sync README with Latest Release
+
+on:
+  release:
+    types: [published, edited, released]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync-readme:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Update README.md from Latest GitHub Release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          node --input-type=module << 'EOF'
+          import fs from "fs";
+
+          const repo = process.env.GITHUB_REPOSITORY;
+          const token = process.env.GITHUB_TOKEN;
+
+          const res = await fetch(`https://api.github.com/repos/${repo}/releases/latest`, {
+            headers: {
+              Authorization: `Bearer ${token}`,
+              Accept: "application/vnd.github+json",
+              "User-Agent": "haalchaal-readme-sync",
+            },
+          });
+
+          if (!res.ok) {
+            console.error(`Failed to fetch latest release: ${res.status} ${await res.text()}`);
+            process.exit(1);
+          }
+
+          const release = await res.json();
+          const tag = (release.tag_name || "").trim();
+          const releaseUrl = release.html_url || `https://github.com/${repo}/releases/latest`;
+          const rawTitle = (release.name || tag).trim();
+          const shortTitle = rawTitle.replace(/^Haal Chaal\s+v[\d.]+\s*[—–-]\s*/i, "").trim();
+
+          const assets = Array.isArray(release.assets) ? release.assets : [];
+          const apkAsset =
+            assets.find((a) => a.name && /arm64.*\.apk$/i.test(a.name)) ||
+            assets.find((a) => a.name && /\.apk$/i.test(a.name)) ||
+            null;
+
+          const apkName = apkAsset?.name || `haalchaal-${tag}.apk`;
+          const apkUrl = apkAsset?.browser_download_url || releaseUrl;
+          const sizeBadge = apkAsset?.size
+            ? ` (${(apkAsset.size / (1024 * 1024)).toFixed(1)} MB)`
+            : "";
+
+          // Clean release notes body (remove duplicate top title & install/requirements footer)
+          let body = (release.body || "").trim();
+          body = body.replace(/^#{1,3}\s+.*Haal Chaal.*$/im, "").trim();
+          const cutMatch = body.match(/\n---\s*\n+#{2,4}\s*📲\s*Installation|\n#{2,4}\s*📲\s*Installation|\n#{2,4}\s*📋\s*Requirements/i);
+          if (cutMatch && typeof cutMatch.index === "number") {
+            body = body.slice(0, cutMatch.index).trim();
+          }
+          body = body.replace(/^---\s*\n?/, "").replace(/\n?---\s*$/, "").trim();
+
+          if (!body) {
+            body = `- Latest stability, calling, and performance improvements included in \`${tag}\`.`;
+          }
+
+          const navBlock = [
+            "<!-- AUTO_SYNC_NAV_START -->",
+            `**[📥 Download ${tag} APK](${apkUrl})** · **[✨ Features](#-key-features)** · **[🆕 What's New](#-whats-new)** · **[📲 Install Guide](#-download--installation)**`,
+            "<!-- AUTO_SYNC_NAV_END -->",
+          ].join("\n");
+
+          const titleSuffix = shortTitle && shortTitle !== tag ? ` — *${shortTitle}*` : "";
+          const whatsNewBlock = [
+            "<!-- AUTO_SYNC_WHATS_NEW_START -->",
+            `> **Latest Release:** [\`${tag}\`](${releaseUrl})${titleSuffix}`,
+            "",
+            body,
+            "",
+            `*[View full release notes on GitHub →](${releaseUrl})*`,
+            "<!-- AUTO_SYNC_WHATS_NEW_END -->",
+          ].join("\n");
+
+          const installBlock = [
+            "<!-- AUTO_SYNC_INSTALL_START -->",
+            `1. Open the **[Latest Release (\`${tag}\`)](${releaseUrl})** page or click the direct APK link below.`,
+            `2. Download **[\`${apkName}\`](${apkUrl})** (\`arm64-v8a\`${sizeBadge}).`,
+            "3. Tap the downloaded APK on your Android phone *(allow **Install unknown apps** if prompted)*.",
+            "4. Tap **Install / Update** — your existing chats, wallpapers, and login session stay intact.",
+            "<!-- AUTO_SYNC_INSTALL_END -->",
+          ].join("\n");
+
+          const replaceBlock = (content, startMarker, endMarker, replacement) => {
+            const re = new RegExp(`${startMarker}[\\s\\S]*?${endMarker}`);
+            if (!re.test(content)) {
+              throw new Error(`Missing marker ${startMarker} in README.md`);
+            }
+            return content.replace(re, replacement);
+          };
+
+          let readme = fs.readFileSync("README.md", "utf8");
+          readme = replaceBlock(readme, "<!-- AUTO_SYNC_NAV_START -->", "<!-- AUTO_SYNC_NAV_END -->", navBlock);
+          readme = replaceBlock(readme, "<!-- AUTO_SYNC_WHATS_NEW_START -->", "<!-- AUTO_SYNC_WHATS_NEW_END -->", whatsNewBlock);
+          readme = replaceBlock(readme, "<!-- AUTO_SYNC_INSTALL_START -->", "<!-- AUTO_SYNC_INSTALL_END -->", installBlock);
+
+          fs.writeFileSync("README.md", readme, "utf8");
+          console.log(`✅ README.md synced with ${tag} (${apkName}${sizeBadge})`);
+          EOF
+
+      - name: Commit updated README.md
+        run: |
+          if git diff --quiet README.md; then
+            echo "README.md is already up to date."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add README.md
+          git commit -m "docs: auto-sync README with latest release"
+          git push
