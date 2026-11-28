@@ -8,7 +8,9 @@
 [![Platform](https://img.shields.io/badge/Android-8.0%2B%20(arm64--v8a)-0A84FF?style=for-the-badge&logo=android&logoColor=white)](https://github.com/ankitucr/haalchaal-apk/releases)
 [![Downloads](https://img.shields.io/github/downloads/ankitucr/haalchaal-apk/total?color=25D366&style=for-the-badge)](https://github.com/ankitucr/haalchaal-apk/releases)
 
-**[📥 Download v1.0.11 APK](https://github.com/ankitucr/haalchaal-apk/releases/latest)** · **[✨ Features](#-key-features)** · **[🆕 What's New](#-whats-new-in-v1011)** · **[📲 Install Guide](#-download--installation)**
+<!-- AUTO_SYNC_NAV_START -->
+**[📥 Download v1.0.12 APK](https://github.com/ankitucr/haalchaal-apk/releases/latest)** · **[✨ Features](#-key-features)** · **[🆕 What's New](#-whats-new)** · **[📲 Install Guide](#-download--installation)**
+<!-- AUTO_SYNC_NAV_END -->
 
 </div>
 
@@ -70,23 +72,34 @@
 
 ---
 
-## 🆕 What's New in `v1.0.11`
+## 🆕 What's New
 
-| Area | Highlights |
-| :--- | :--- |
-| **📞 Calling** | Fixed direct incoming/outgoing video call crashes (Android 10–16), eliminated outgoing Home-screen bounce, stabilized Bluetooth/AudioManager routing, and added thermal-cool 24fps mode with 5s auto-hide dock. |
-| **🔔 Notifications** | Rebuilt 3-tier inline notification reply with ProGuard protection, added Missed Call alerts (**Call back / Message**), and fixed Back-button white screen when opening chats from notifications. |
-| **📤 System Share** | Added native Android **Share to Haal Chaal** support for photos, videos, documents, links, and text across single or multiple chats. |
-| **🎨 Chat & UI** | Added custom Gallery wallpapers with dimming slider, smooth send/receive message animations, polished Emoji/Keyboard toggle, and refined global typography & haptics. |
+<!-- AUTO_SYNC_WHATS_NEW_START -->
+> **Latest Release:** [`v1.0.12`](https://github.com/ankitucr/haalchaal-apk/releases/latest) — *Direct Video Call Fix, 3-Tier Notification Reply & Navigation Stability*
+
+### 📞 Voice & Video Calling Fixes
+- **Direct Video Call Crash Fixed (Android 10–16):** Stabilized `RTCVideoView` SurfaceTexture layers during Calling → Connected PiP transitions, enforced Unified-Plan `onTrack`-only video binding, and added clean JNI callback teardown to eliminate hard crashes on direct video calls.
+- **Android 12–16 AudioManager & Bluetooth Stability:** Consolidated call audio routing through native `setCommunicationDevice` + AudioFocus and prevented mid-call UI sound taps from resetting Bluetooth SCO or speakerphone.
+- **Voice Call & Mid-Call Video Upgrade Reliability:** Verified ear-proximity screen-off, Bluetooth/earpiece route switching, thermal-cool 24fps video mode, and saved phonebook caller names across incoming and outgoing calls.
+
+### 🔔 Notifications & Navigation Upgrades
+- **3-Tier Notification Inline Reply + R8 Protection:** Rebuilt direct notification reply with Live Socket → Authenticated REST (with automatic JWT refresh) → Transient Background Socket.IO fallback and ProGuard keep rules so replies deliver reliably in foreground, background, and killed states.
+- **Notification Back-Button White Screen Fixed:** Opening a chat from a notification and pressing Back now cleanly returns to the **Chats** screen instead of a blank white screen.
+- **Missed Voice & Video Call Notifications:** Added dedicated missed-call alerts displaying the caller's saved contact name, circular profile photo, stacked missed count, and quick **Call back** / **Message** buttons.
+
+*[View full release notes on GitHub →](https://github.com/ankitucr/haalchaal-apk/releases/latest)*
+<!-- AUTO_SYNC_WHATS_NEW_END -->
 
 ---
 
 ## 📲 Download & Installation
 
-1. Open the **[Releases](https://github.com/ankitucr/haalchaal-apk/releases/latest)** page.
-2. Download **`haalchaal-v1.0.11.apk`** (`arm64-v8a`).
+<!-- AUTO_SYNC_INSTALL_START -->
+1. Open the **[Latest Release (`v1.0.12`)](https://github.com/ankitucr/haalchaal-apk/releases/latest)** page.
+2. Download **[`haalchaal-v1.0.12.apk`](https://github.com/ankitucr/haalchaal-apk/releases/latest)** (`arm64-v8a`).
 3. Tap the downloaded APK on your Android phone *(allow **Install unknown apps** if prompted)*.
-4. Tap **Install / Update** — your existing chats and login session stay intact.
+4. Tap **Install / Update** — your existing chats, wallpapers, and login session stay intact.
+<!-- AUTO_SYNC_INSTALL_END -->
 
 ---
 
